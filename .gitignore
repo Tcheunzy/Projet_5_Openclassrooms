@@ -14,6 +14,7 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+!data/processed/dataset_complet_historique.csv
 
 # Modèles entraînés (trop lourds pour Git classique)
 models/*.pkl
@@ -41,3 +42,5 @@ Thumbs.db
 # Coverage (pytest-cov, Étape 5)
 .coverage
 htmlcov/
+
+!data/processed/dataset_complet_historique.csv
