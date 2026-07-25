@@ -216,33 +216,63 @@ docker run -p 8000:8000 -e PORT=8000 projet5-api
 
 ## Sécurité et authentification
 
-### État actuel (POC)
+### Authentification par clé API
 
-Ce projet est un **Proof of Concept** et ne met pas en place d'authentification
-sur l'API : les endpoints sont accessibles sans clé ni jeton. Ce choix est
-assumé pour ce périmètre de projet, mais **ne serait pas acceptable en
-production réelle**.
+Tous les endpoints métier (`/predict`) nécessitent une authentification via
+un en-tête HTTP `X-API-Key`. Les endpoints de monitoring (`/`, `/health`)
+restent volontairement accessibles sans authentification, pour permettre
+leur supervision par des outils externes (load balancers, health checks
+de la plateforme de déploiement).
 
-### Mesures de sécurité déjà en place
+**Choix d'une clé API partagée plutôt qu'un système d'utilisateurs** :
+Futurisys est un client unique consommant cette API depuis son propre
+système RH — il n'y a pas d'utilisateurs individuels à distinguer. La
+clé API partagée est le standard pour ce type d'authentification
+service-à-service, plus simple qu'un système de comptes utilisateurs
+tout en offrant une protection équivalente pour ce cas d'usage.
 
-- **Secrets jamais committés** : `.env` est ignoré par Git (`.gitignore`),
-  seul `.env.example` (gabarit sans valeur réelle) est versionné.
-- **Validation stricte des entrées** : chaque champ de `/predict` est validé
-  par Pydantic (types, bornes, valeurs autorisées) avant tout traitement,
-  limitant les risques d'injection de données malformées.
-- **HTTPS automatique** sur le déploiement Render (certificat TLS géré par
-  la plateforme).
-- **Intégrité référentielle en base** : contrainte `ForeignKey` PostgreSQL entre
-  `predictions` et `employes`, empêchant les incohérences au niveau base
-  elle-même (pas seulement applicatif).
+### Exemple d'appel authentifié
 
-### Ce qui serait nécessaire pour une mise en production réelle
+\```bash
+curl -X POST https://projet-5-openclassrooms.onrender.com/predict \
+  -H "X-API-Key: votre-cle-api" \
+  -H "Content-Type: application/json" \
+  -d '{"matricule": "4521", "employe": {...}}'
+\```
 
-- Authentification par clé d'API (header `X-API-Key`) ou OAuth2, selon les
-  utilisateurs cibles de l'API.
-- Chiffrement des données RH sensibles au repos (colonnes de `employes`).
-- Limitation de débit (*rate limiting*) sur `/predict` pour éviter les abus.
-- Journalisation et supervision (logs structurés, alerting).
+### Bonnes pratiques de sécurité appliquées
+
+- **Comparaison en temps constant** (`secrets.compare_digest`) plutôt
+  qu'une égalité simple (`==`), pour se protéger contre les attaques par
+  mesure de temps (*timing attacks*), où un attaquant pourrait déduire la
+  clé caractère par caractère en mesurant les micro-différences de temps
+  de réponse.
+- **Clé API jamais committée** : générée aléatoirement
+  (`secrets.token_urlsafe(32)`), stockée uniquement dans `.env` (local,
+  non versionné) et dans les variables d'environnement de la plateforme
+  de déploiement (Render).
+- **Secrets jamais committés** : `.env` ignoré par Git, `.env.example`
+  (gabarit sans valeur réelle) versionné à sa place.
+- **HTTPS automatique** sur le déploiement Render (certificat TLS géré
+  par la plateforme).
+- **Intégrité référentielle en base** : contrainte `ForeignKey`
+  PostgreSQL entre `predictions` et `employes`.
+
+### Pas de mots de passe utilisateurs à hacher
+
+Ce projet n'implémente pas de système de comptes utilisateurs (inscription,
+connexion), donc aucun hachage de mot de passe n'est nécessaire — la seule
+donnée secrète est la clé API elle-même, jamais stockée en base de données
+(uniquement en variable d'environnement).
+
+### Limites et améliorations possibles
+
+- Une seule clé API partagée entre tous les usages : pas de granularité
+  par utilisateur/service, pas de révocation individuelle possible.
+- Pas de limitation de débit (*rate limiting*) sur `/predict`.
+- Pour une évolution vers plusieurs clients/utilisateurs distincts,
+  migrer vers OAuth2 ou un système de clés API multiples en base
+  (hashées, comme des mots de passe, avec révocation individuelle).
 
 ## Workflow Git
 

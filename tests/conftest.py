@@ -11,6 +11,8 @@ from api.main import app
 from database.connection import Base, get_db
 from database.models_db import Employe, Prediction  # noqa: F401
 
+from api.security import verify_api_key
+
 load_dotenv()
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
@@ -51,8 +53,18 @@ def db_session(db_engine):
 
 @pytest.fixture
 def client(db_session):
+    """Client de test FastAPI, avec get_db ET verify_api_key remplacées :
+    - get_db pointe vers la session de test isolée plutôt que la vraie base.
+    - verify_api_key est neutralisée, car l'authentification en tant que
+      telle est testée séparément (voir test_security.py), pas mélangée
+      avec chaque test fonctionnel de l'API."""
     def override_get_db():
         yield db_session
+
+    def override_verify_api_key():
+        return "clé-de-test-toujours-valide"
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[verify_api_key] = override_verify_api_key
     yield TestClient(app)
     app.dependency_overrides.clear()
