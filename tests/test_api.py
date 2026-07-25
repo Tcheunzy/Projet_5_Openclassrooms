@@ -2,6 +2,8 @@
 test PostgreSQL, gérée par les fixtures de conftest.py)."""
 from api.schemas import EmployePredictionInput
 from database.models_db import Employe, Prediction
+from sqlalchemy.exc import IntegrityError
+import pytest
 
 EMPLOYE_VALIDE = EmployePredictionInput.model_config["json_schema_extra"]["example"]
 
@@ -106,3 +108,20 @@ def test_predict_erreur_interne_renvoie_500(client, monkeypatch):
 
     assert response.status_code == 500
     assert "Erreur simulée pour le test" in response.json()["detail"]
+
+def test_prediction_avec_employe_id_inexistant_leve_une_erreur(db_session):
+    """Vérifie que la contrainte ForeignKey de PostgreSQL est réellement
+    appliquée : impossible d'insérer une Prediction pointant vers un
+    employé qui n'existe pas."""
+    prediction_invalide = Prediction(
+        employe_id=999999,
+        donnees_entree={"test": "valeur"},
+        probabilite_depart=0.5,
+        prediction=1,
+        label="Démission",
+        seuil_utilise=0.4,
+    )
+    db_session.add(prediction_invalide)
+
+    with pytest.raises(IntegrityError):
+        db_session.flush()
