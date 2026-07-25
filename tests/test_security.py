@@ -4,16 +4,17 @@ from api.schemas import EmployePredictionInput
 EMPLOYE_VALIDE = EmployePredictionInput.model_config["json_schema_extra"]["example"]
 
 
-def test_predict_sans_cle_api_renvoie_401(db_session):
+def test_predict_sans_cle_api_renvoie_401(db_session, monkeypatch):
     """Sans header X-API-Key du tout, l'accès doit être refusé."""
     from fastapi.testclient import TestClient
     from api.main import app
     from database.connection import get_db
 
+    monkeypatch.setattr("api.security.API_KEY", "cle-serveur-connue")
+
     def override_get_db():
         yield db_session
     app.dependency_overrides[get_db] = override_get_db
-    # Volontairement PAS d'override de verify_api_key ici : on teste la vraie logique
 
     client_sans_override_auth = TestClient(app)
     payload = {"matricule": "TESTAUTH01", "employe": EMPLOYE_VALIDE}
@@ -23,11 +24,13 @@ def test_predict_sans_cle_api_renvoie_401(db_session):
     app.dependency_overrides.clear()
 
 
-def test_predict_avec_cle_api_invalide_renvoie_401(db_session):
+def test_predict_avec_cle_api_invalide_renvoie_401(db_session, monkeypatch):
     """Une clé API incorrecte doit être refusée, pas seulement une clé absente."""
     from fastapi.testclient import TestClient
     from api.main import app
     from database.connection import get_db
+
+    monkeypatch.setattr("api.security.API_KEY", "cle-serveur-connue")
 
     def override_get_db():
         yield db_session
