@@ -265,6 +265,8 @@ connexion), donc aucun hachage de mot de passe n'est nécessaire — la seule
 donnée secrète est la clé API elle-même, jamais stockée en base de données
 (uniquement en variable d'environnement).
 
+
+
 ### Limites et améliorations possibles
 
 - Une seule clé API partagée entre tous les usages : pas de granularité
@@ -324,6 +326,44 @@ la configuration selon le contexte d'exécution. Deux niveaux de secrets :
 - [`docs/schema_UML_BDD.md`](docs/schema_UML_BDD.md) — schéma de la base de données et raisonnement de conception
 - [`docs/model_card.md`](docs/model_card.md) — fiche technique du modèle de Machine Learning (performances, limites, maintenance)
 - Documentation interactive de l'API : `/docs` (Swagger) une fois l'API lancée
+
+## Besoins analytiques et perspectives data
+
+Les données collectées par ce projet (table `predictions`, avec son historique
+complet horodaté) ouvrent la voie à des analyses côté métier, au-delà de la
+simple prédiction unitaire :
+
+### Cas d'usage envisageables pour Futurisys
+
+- **Tableau de bord RH** : suivi dans le temps du nombre d'employés identifiés
+  à risque de départ, par service/poste/domaine d'étude, pour prioriser les
+  actions RH préventives.
+- **Suivi de la dérive du modèle (*data drift*)** : comparer la distribution
+  des `probabilite_depart` au fil des mois — une dérive significative
+  signalerait un besoin de ré-entraînement (voir `docs/model_card.md`).
+- **Analyse de l'exactitude a posteriori** : en croisant `predictions` avec
+  les départs réellement constatés (à intégrer manuellement pour l'instant,
+  aucune boucle de feedback automatisée n'existe), calculer un taux de succès
+  réel du modèle en production, au-delà des métriques d'entraînement.
+- **Analyse des facteurs de risque agrégés** : exploiter la colonne JSONB
+  `donnees_entree` pour identifier les combinaisons de facteurs (satisfaction
+  basse + heures supplémentaires élevées, etc.) les plus fréquemment associées
+  à une prédiction de départ.
+
+### Ce qui permettrait ces analyses, techniquement
+
+- Le typage `JSONB` de `donnees_entree` permet des requêtes SQL directes sur
+  les champs internes du JSON (ex: `donnees_entree->>'poste'`), sans avoir
+  besoin d'une table supplémentaire dédiée à l'analytique.
+- Un outil de BI (Metabase, Superset, ou simplement Power BI/Tableau connecté
+  directement à PostgreSQL) pourrait se brancher sur cette base sans
+  développement supplémentaire côté API.
+
+### Non implémenté dans ce POC
+
+Aucun tableau de bord n'est livré avec ce projet (hors périmètre de l'énoncé
+initial) — cette section documente les besoins identifiés et la faisabilité
+technique, pas une fonctionnalité existante.
 
 ## Limites connues et améliorations possibles
 
