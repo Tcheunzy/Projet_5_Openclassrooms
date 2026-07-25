@@ -46,3 +46,12 @@ jobs:
 
       - name: Lancer les tests avec couverture
         run: uv run pytest --cov=src --cov=api --cov=database --cov-report=term-missing
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Déclencher le déploiement Render
+        run: curl -f -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
