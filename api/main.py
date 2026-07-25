@@ -7,6 +7,9 @@ from database.connection import get_db
 from database.models_db import Employe, Prediction
 from src.predict import predict
 
+from api.security import verify_api_key
+
+
 app = FastAPI(
     title="Futurisys - API de prédiction du turnover",
     description="Expose le modèle de Machine Learning (LogisticRegression) "
@@ -29,7 +32,9 @@ def health_check():
 
 
 @app.post("/predict", response_model=PredictionOutput, tags=["Prédiction"])
-def predict_turnover(request: PredictionRequest, db: Session = Depends(get_db)):
+def predict_turnover(request: PredictionRequest,
+    db: Session = Depends(get_db),
+    api_key: str = Depends(verify_api_key)):
     """Prédit le risque de départ d'un employé, et enregistre l'échange en base.
 
     request.matricule identifie l'employé pour la BDD (table EMPLOYES) et
