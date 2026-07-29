@@ -376,7 +376,6 @@ leur justification :
 | **Distribution du modèle** | `models/model_pipeline.joblib` (90 Ko) committé directement dans Git | Git LFS ou stockage externe (S3, Hugging Face Hub Models) si le modèle devenait volumineux |
 | **Dépendance `imbalanced-learn`** | Placée en dépendance de production, car nécessaire pour désérialiser le pipeline entraîné (qui référence `SMOTETomek` utilisé à l'entraînement) | Ré-exporter un pipeline scikit-learn pur sans dépendance résiduelle à `imblearn` |
 | **Base de données en production** | Interaction avec PostgreSQL prévue **uniquement en local** (conforme à l'énoncé) : `/predict` renvoie une erreur 500 explicite une fois déployé sur Render, faute de base accessible | Base PostgreSQL managée (ex: Render Postgres) pour une démo entièrement fonctionnelle en ligne |
-| **Authentification API** | Aucune (POC) | Clé d'API ou OAuth2 avant toute exposition publique réelle |
 
 ## Auteur
 
